@@ -11,6 +11,7 @@ import (
 	"time"
 )
 
+// LoadTaskToFile загружает задачи в файл
 func LoadTaskToFile(filepath string, tasks []task.Task) error {
 	file, err := os.OpenFile(filepath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0)
 
@@ -32,6 +33,8 @@ func LoadTaskToFile(filepath string, tasks []task.Task) error {
 	}
 	return nil
 }
+
+// LoadTasksFromFile загружает задачи из файла и возвращает их
 func LoadTasksFromFile(filepath string) ([]task.Task, error) {
 	file, err := os.Open(filepath)
 	if err != nil {

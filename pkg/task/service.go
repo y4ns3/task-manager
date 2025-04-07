@@ -15,6 +15,7 @@ func (s *Service) GetMutex() *sync.Mutex {
 	return &s.mu
 }
 
+// AddTask добавляет задачу
 func (s *Service) AddTask(task Task) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -27,6 +28,7 @@ func (s *Service) AddTask(task Task) error {
 	return nil
 }
 
+// AddTasks добавляет массив задач
 func (s *Service) AddTasks(tasks []Task) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -34,6 +36,7 @@ func (s *Service) AddTasks(tasks []Task) {
 	s.tasks = append(s.tasks, tasks...)
 }
 
+// DeleteTask удаляет задачу по указанному ID
 func (s *Service) DeleteTask(id int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -47,6 +50,7 @@ func (s *Service) DeleteTask(id int) error {
 	return nil
 }
 
+// MarkAsDone завершает задачу по указанному ID
 func (s *Service) MarkAsDone(id int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -64,16 +68,17 @@ func (s *Service) MarkAsDone(id int) error {
 	return nil
 }
 
+// GetAllTasks возвращает все задачи
 func (s *Service) GetAllTasks() []Task {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// Возвращаем копию слайса, чтобы не было race при чтении
 	tasksCopy := make([]Task, len(s.tasks))
 	copy(tasksCopy, s.tasks)
 	return tasksCopy
 }
 
+// GetCompletedTasks возвращает завершенные задачи
 func (s *Service) GetCompletedTasks() []Task {
 	var completedTasks []Task
 	for _, t := range s.GetAllTasks() {
@@ -83,6 +88,8 @@ func (s *Service) GetCompletedTasks() []Task {
 	}
 	return completedTasks
 }
+
+// GetTasksInRange возвращает задачи по определенному методу
 func (s *Service) GetTasksInRange(from, to time.Time) ([]Task, error) {
 	var result []Task
 	for _, task := range s.tasks {
@@ -94,7 +101,7 @@ func (s *Service) GetTasksInRange(from, to time.Time) ([]Task, error) {
 	return result, nil
 }
 
-// Поиск индекса задачи по ID (внутренний метод, должен вызываться уже под mutex)
+// приватный метод который находит задачу и возвращает её ID
 func (s *Service) findIndexByID(id int) (int, error) {
 	for i, task := range s.tasks {
 		if task.ID == id {
@@ -104,6 +111,7 @@ func (s *Service) findIndexByID(id int) (int, error) {
 	return -1, ErrNotFound
 }
 
+// ToString преобразует задачу в строку
 func ToString(task Task) string {
 	return fmt.Sprintf("%d|%s|%t|%s|%s\n",
 		task.ID,
@@ -114,6 +122,7 @@ func ToString(task Task) string {
 	)
 }
 
+// SortByPriority сортирует задачи по приоритету
 func SortByPriority(tasks []Task) []Task {
 	var low, medium, high []Task
 

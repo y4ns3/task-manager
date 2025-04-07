@@ -13,18 +13,27 @@ import (
 )
 
 func TestStartArchiving(t *testing.T) {
-	// Создаем временный файл для архивации
-	file, err := os.CreateTemp(t.TempDir(), "archive.txt")
+	archiveFile, err := os.CreateTemp(t.TempDir(), "archive.txt")
 	if err != nil {
-		t.Fatalf("Failed to create temp file: %v", err)
+		t.Fatalf("Failed to create temp archive file: %v", err)
 	}
 	defer func() {
-		if err := file.Close(); err != nil {
+		if err := archiveFile.Close(); err != nil {
 			t.Error(err)
 		}
 	}()
 
-	// Создаем тестовые задачи
+	taskFile, err := os.CreateTemp(t.TempDir(), "tasks.txt")
+	if err != nil {
+		t.Fatalf("Failed to create temp tasks file: %v", err)
+	}
+	defer func() {
+		if err := taskFile.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	// Список задач для теста
 	tasks := []task.Task{
 		{ID: 1, IsDone: false},
 		{ID: 2, IsDone: true},
@@ -42,12 +51,13 @@ func TestStartArchiving(t *testing.T) {
 
 	// Запускаем архивацию
 	archiveInterval := 500 * time.Millisecond
-	archiver.StartArchiving(ctx, &mu, file.Name(), tasks, archiveInterval, doneArchiving)
+	archiver.StartArchiving(ctx, &mu, archiveFile.Name(), taskFile.Name(), tasks, archiveInterval, doneArchiving)
 
+	// Ждем 1 секунду, чтобы архивация успела выполниться
 	time.Sleep(1 * time.Second)
 
 	// Проверяем, что файл архива существует
-	_, err = os.Stat(file.Name())
+	_, err = os.Stat(archiveFile.Name())
 	if err != nil {
 		t.Errorf("Archived file should be created, but got error: %v", err)
 	}
@@ -56,7 +66,8 @@ func TestStartArchiving(t *testing.T) {
 	cancel()
 	<-doneArchiving
 
-	loadedData, err := storage.LoadTasksFromFile(file.Name())
+	// Загружаем данные из архива
+	loadedData, err := storage.LoadTasksFromFile(archiveFile.Name())
 	if err != nil {
 		t.Error(err)
 	}
@@ -64,9 +75,10 @@ func TestStartArchiving(t *testing.T) {
 		t.Errorf("Archived file should contain data, but it is empty")
 	}
 
+	// Проверяем, что в архив попали только выполненные задачи
 	for _, task := range loadedData {
 		if task.ID == 1 || task.ID == 3 {
-			t.Errorf("it should not contain uncompleted tasks")
+			t.Errorf("Archived file should not contain uncompleted tasks, found ID: %d", task.ID)
 		}
 	}
 }
