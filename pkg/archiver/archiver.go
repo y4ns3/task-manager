@@ -3,6 +3,7 @@ package archiver
 import (
 	"context"
 	"fmt"
+	"log"
 	"sync"
 	"taskManager/pkg/storage"
 	"taskManager/pkg/task"
@@ -14,7 +15,6 @@ func StartArchiving(
 	mu *sync.Mutex,
 	archiveFilePath string,
 	taskFilePath string,
-	tasks []task.Task,
 	archiveInterval time.Duration,
 	doneArchiving chan struct{},
 ) {
@@ -30,8 +30,11 @@ func StartArchiving(
 			case <-ticker.C:
 				mu.Lock()
 				var completed, notCompleted []task.Task
-
-				for _, t := range tasks {
+				getTasks, err := storage.LoadTasksFromFile(taskFilePath)
+				if err != nil {
+					fmt.Println(err)
+				}
+				for _, t := range getTasks {
 					if !t.IsDone {
 						notCompleted = append(notCompleted, t)
 					} else {
@@ -41,9 +44,16 @@ func StartArchiving(
 				if len(completed) == 0 {
 					fmt.Println("выполненых задач не найденно")
 				} else {
-					_ = storage.LoadTaskToFile(taskFilePath, notCompleted)
-					_ = storage.SaveArchivedTasks(archiveFilePath, completed)
-					fmt.Println("выполненые задачи добавленны в архив")
+					err := storage.LoadTaskToFile(taskFilePath, notCompleted)
+					if err != nil {
+						log.Println(err)
+					}
+					err = storage.SaveArchivedTasks(archiveFilePath, completed)
+					if err != nil {
+						log.Println(err)
+					} else {
+						fmt.Println("выполненые задачи добавленны в архив")
+					}
 				}
 				mu.Unlock()
 			}

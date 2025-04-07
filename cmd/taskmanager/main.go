@@ -69,7 +69,7 @@ func main() {
 
 	seconds := 30
 	timeInterval := time.Duration(seconds) * time.Second
-	go archiver.StartArchiving(ctx, mu, archiveFilepath, taskFilepath, service.GetAllTasks(), timeInterval, doneArchiving)
+	go archiver.StartArchiving(ctx, mu, archiveFilepath, taskFilepath, timeInterval, doneArchiving)
 
 	// Обработка сигналов завершения
 	sigChan := make(chan os.Signal, 1)
